@@ -5008,6 +5008,21 @@ static ggml_backend_feature * ggml_backend_cuda_get_features(ggml_backend_reg_t 
     GGML_UNUSED(reg);
 }
 
+#ifdef USE_CUDA_GRAPH
+static void ggml_backend_cuda_reset_graph_state(ggml_backend_t backend) {
+    if (!ggml_backend_is_cuda(backend)) {
+        return;
+    }
+    ggml_backend_cuda_context * cuda_ctx = (ggml_backend_cuda_context *)backend->context;
+    for (auto & [key, graph] : cuda_ctx->cuda_graphs) {
+        if (graph) {
+            graph->disable_due_to_too_many_updates = false;
+            graph->number_consecutive_updates = 0;
+        }
+    }
+}
+#endif
+
 static void * ggml_backend_cuda_reg_get_proc_address(ggml_backend_reg_t reg, const char * name) {
     GGML_UNUSED(reg);
     if (strcmp(name, "ggml_backend_split_buffer_type") == 0) {
@@ -5022,6 +5037,11 @@ static void * ggml_backend_cuda_reg_get_proc_address(ggml_backend_reg_t reg, con
     if (strcmp(name, "ggml_backend_get_features") == 0) {
         return (void *)ggml_backend_cuda_get_features;
     }
+#ifdef USE_CUDA_GRAPH
+    if (strcmp(name, "ggml_backend_cuda_reset_graph_state") == 0) {
+        return (void *)ggml_backend_cuda_reset_graph_state;
+    }
+#endif
     return nullptr;
 }
 

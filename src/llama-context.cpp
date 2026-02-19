@@ -574,6 +574,26 @@ void llama_context::synchronize() {
     t_compute_start_us = 0;
 }
 
+void llama_context::reset_cuda_graph_state() {
+    ggml_backend_sched_t s = sched.get();
+    if (s == nullptr) {
+        return;
+    }
+    const int n = ggml_backend_sched_get_n_backends(s);
+    for (int i = 0; i < n; i++) {
+        ggml_backend_t backend = ggml_backend_sched_get_backend(s, i);
+        ggml_backend_dev_t dev = ggml_backend_get_device(backend);
+        ggml_backend_reg_t reg = ggml_backend_dev_backend_reg(dev);
+        if (reg == nullptr) {
+            continue;
+        }
+        void * proc = ggml_backend_reg_get_proc_address(reg, "ggml_backend_cuda_reset_graph_state");
+        if (proc != nullptr) {
+            ((void (*)(ggml_backend_t))proc)(backend);
+        }
+    }
+}
+
 const llama_model & llama_context::get_model() const {
     return model;
 }
@@ -3112,6 +3132,10 @@ void llama_set_warmup(llama_context * ctx, bool warmup) {
 
 void llama_synchronize(llama_context * ctx) {
     ctx->synchronize();
+}
+
+void llama_reset_cuda_graph_state(llama_context * ctx) {
+    ctx->reset_cuda_graph_state();
 }
 
 float * llama_get_logits(llama_context * ctx) {

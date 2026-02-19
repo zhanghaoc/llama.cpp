@@ -51,6 +51,8 @@ struct llama_context {
 
     void synchronize();
 
+    void reset_cuda_graph_state();
+
     const llama_model   & get_model()   const;
     const llama_cparams & get_cparams() const;
 

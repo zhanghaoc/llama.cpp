@@ -962,6 +962,10 @@ extern "C" {
     // and is not necessary to call it explicitly in most cases
     LLAMA_API void llama_synchronize(struct llama_context * ctx);
 
+    // Reset CUDA graph state so generation can use CUDA graphs after depth/prompt
+    // disabled them due to too many consecutive updates. No-op if not using CUDA.
+    LLAMA_API void llama_reset_cuda_graph_state(struct llama_context * ctx);
+
     // Token logits obtained from the last call to llama_decode()
     // The logits for which llama_batch.logits[i] != 0 are stored contiguously
     // in the order they have appeared in the batch.

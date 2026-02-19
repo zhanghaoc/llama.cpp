@@ -1991,6 +1991,10 @@ static bool test_prompt(llama_context * ctx, int n_prompt, int n_batch, int n_th
 static bool test_gen(llama_context * ctx, int n_gen, int n_threads) {
     llama_set_n_threads(ctx, n_threads, n_threads);
 
+    // Reset CUDA graph state so generation can use CUDA graphs even if depth/prompt
+    // disabled them due to too many consecutive updates.
+    llama_reset_cuda_graph_state(ctx);
+
     const llama_model * model   = llama_get_model(ctx);
     const llama_vocab * vocab   = llama_model_get_vocab(model);
     const int32_t       n_vocab = llama_vocab_n_tokens(vocab);
