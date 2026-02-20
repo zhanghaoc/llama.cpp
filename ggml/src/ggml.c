@@ -6990,16 +6990,17 @@ struct ggml_cgraph * ggml_new_graph_custom(struct ggml_context * ctx, size_t siz
     assert(obj_size == (size_t)((char *)p - (char *)cgraph));
 
     *cgraph = (struct ggml_cgraph) {
-        /*.size         =*/ size,
-        /*.n_nodes      =*/ 0,
-        /*.n_leafs      =*/ 0,
-        /*.nodes        =*/ nodes_ptr,
-        /*.grads        =*/ grads_ptr,
-        /*.grad_accs    =*/ grad_accs_ptr,
-        /*.leafs        =*/ leafs_ptr,
-        /*.use_counts   =*/ use_counts_ptr,
-        /*.hash_table   =*/ { hash_size, hash_used, hash_keys_ptr },
-        /*.order        =*/ GGML_CGRAPH_EVAL_ORDER_LEFT_TO_RIGHT,
+        /*.size           =*/ size,
+        /*.n_nodes        =*/ 0,
+        /*.n_leafs        =*/ 0,
+        /*.nodes          =*/ nodes_ptr,
+        /*.grads          =*/ grads_ptr,
+        /*.grad_accs      =*/ grad_accs_ptr,
+        /*.leafs          =*/ leafs_ptr,
+        /*.use_counts     =*/ use_counts_ptr,
+        /*.visited_hash_set =*/ { hash_size, hash_used, hash_keys_ptr },
+        /*.order          =*/ GGML_CGRAPH_EVAL_ORDER_LEFT_TO_RIGHT,
+        /*.n_ubatch       =*/ 0,
     };
 
     ggml_hash_set_reset(&cgraph->visited_hash_set);
@@ -7027,6 +7028,7 @@ struct ggml_cgraph ggml_graph_view(struct ggml_cgraph * cgraph0, int i0, int i1)
         /*.use_counts       =*/ cgraph0->use_counts,
         /*.visited_hash_set =*/ cgraph0->visited_hash_set,
         /*.order            =*/ cgraph0->order,
+        /*.n_ubatch         =*/ cgraph0->n_ubatch,
     };
 
     return cgraph;
@@ -7037,9 +7039,10 @@ void ggml_graph_cpy(struct ggml_cgraph * src, struct ggml_cgraph * dst) {
     GGML_ASSERT(dst->size >= src->n_nodes);
     GGML_ASSERT(dst->visited_hash_set.size >= src->visited_hash_set.size);
 
-    dst->n_leafs = src->n_leafs;
-    dst->n_nodes = src->n_nodes;
-    dst->order   = src->order;
+    dst->n_leafs  = src->n_leafs;
+    dst->n_nodes  = src->n_nodes;
+    dst->order    = src->order;
+    dst->n_ubatch = src->n_ubatch;
 
     for (int i = 0; i < src->n_leafs; ++i) {
         dst->leafs[i] = src->leafs[i];
@@ -7138,6 +7141,10 @@ void ggml_graph_clear(struct ggml_cgraph * cgraph) {
     cgraph->n_leafs = 0;
     cgraph->n_nodes = 0;
     ggml_hash_set_reset(&cgraph->visited_hash_set);
+}
+
+void ggml_cgraph_set_n_ubatch(struct ggml_cgraph * cgraph, uint32_t n_ubatch) {
+    cgraph->n_ubatch = n_ubatch;
 }
 
 int ggml_graph_size(struct ggml_cgraph * cgraph) {

@@ -2866,8 +2866,16 @@ static void ggml_backend_cuda_synchronize(ggml_backend_t backend) {
 static bool ggml_cuda_graph_check_compability(ggml_cgraph * cgraph) {
 
     bool use_cuda_graph = true;
-    // Loop over nodes in GGML graph to obtain info needed for CUDA graph
 
+    if (cgraph->n_ubatch > 128) {
+        use_cuda_graph = false;
+#ifndef NDEBUG
+        GGML_LOG_DEBUG("%s: disabling CUDA graphs due to n_ubatch (%u) > 128\n", __func__, cgraph->n_ubatch);
+#endif
+        return use_cuda_graph;
+    }
+
+    // Loop over nodes in GGML graph to obtain info needed for CUDA graph
     for (int i = 0; i < cgraph->n_nodes; i++) {
         ggml_tensor * node = cgraph->nodes[i];
 
