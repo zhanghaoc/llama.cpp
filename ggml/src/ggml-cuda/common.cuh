@@ -1151,6 +1151,7 @@ struct ggml_cuda_graph {
     bool disable_due_to_gpu_arch = false;
     bool disable_due_to_too_many_updates = false;
     int number_consecutive_updates = 0;
+    int number_consecutive_no_updates = 0;
     std::vector<ggml_cuda_graph_node_properties> props;
 
     // these are extra tensors (inputs) that participate in the ggml graph but are not nodes
@@ -1165,9 +1166,18 @@ struct ggml_cuda_graph {
         } else {
             number_consecutive_updates = 0;
         }
+        if (!update_required) {
+            number_consecutive_no_updates++;
+        } else {
+            number_consecutive_no_updates = 0;
+        }
         if (number_consecutive_updates >= 4) {
             GGML_LOG_DEBUG("%s: disabling CUDA graphs due to too many consecutive updates\n", __func__);
             disable_due_to_too_many_updates = true;
+        }
+        if (number_consecutive_no_updates >= 5) {
+            GGML_LOG_DEBUG("%s: enable CUDA graphs because of enough consecutive no updates\n", __func__);
+            disable_due_to_too_many_updates = false;
         }
     }
 

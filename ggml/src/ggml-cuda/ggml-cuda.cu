@@ -3934,12 +3934,15 @@ static enum ggml_status ggml_backend_cuda_graph_compute(ggml_backend_t backend, 
     use_cuda_graph = ggml_cuda_graph_set_enabled(cuda_ctx, graph_key);
 
     ggml_cuda_graph * graph = cuda_ctx->cuda_graph(graph_key);
-    if (graph->is_enabled()) {
-        cuda_graph_update_required = ggml_cuda_graph_update_required(cuda_ctx, cgraph);
+    
+    // always check graph update required and compatibility to enable/disable CUDA graphs
+    cuda_graph_update_required = ggml_cuda_graph_update_required(cuda_ctx, cgraph);
+    if (graph->is_enabled()) {  
         use_cuda_graph             = ggml_cuda_graph_check_compability(cgraph);
-
-        graph->record_update(use_cuda_graph, cuda_graph_update_required);
     }
+
+    graph->record_update(use_cuda_graph, cuda_graph_update_required);
+    
 #endif // USE_CUDA_GRAPH
 
     if (use_cuda_graph && cuda_graph_update_required) {
